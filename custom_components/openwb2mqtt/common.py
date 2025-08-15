@@ -234,3 +234,46 @@ async def async_setup_numbers(
         )
 
     async_add_entities(entities)
+
+
+async def async_setup_switches(
+    hass: HomeAssistant,
+    config: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+    switch_descriptions: List[Any],
+    topic_template: str,
+    device_type_name: str = None,
+    additional_processing: Callable[[Any, str, int, str], None] = None,
+) -> None:
+    """Set up switch entities."""
+    from .switch import openwbSwitch
+
+    integration_unique_id = config.unique_id
+    mqtt_root = config.data[MQTT_ROOT_TOPIC]
+    device_type = config.data[DEVICETYPE]
+    device_id = config.data[DEVICEID]
+
+    # Use provided device type name or capitalize the device type
+    if device_type_name is None:
+        device_type_name = device_type.capitalize()
+
+    entities = []
+    descriptions_copy = copy.deepcopy(switch_descriptions)
+
+    for description in descriptions_copy:
+        # Call additional processing if provided
+        if additional_processing:
+            additional_processing(description, device_type, device_id, mqtt_root)
+
+        # Create the entity
+        entities.append(
+            openwbSwitch(
+                uniqueID=integration_unique_id,
+                description=description,
+                device_friendly_name=f"{device_type_name} {device_id}",
+                mqtt_root=mqtt_root,
+                deviceID=device_id,
+            )
+        )
+
+    async_add_entities(entities)

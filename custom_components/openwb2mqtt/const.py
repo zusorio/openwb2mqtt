@@ -46,7 +46,7 @@ PLATFORMS = [
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SENSOR,
-    # Platform.SWITCH,
+    Platform.SWITCH,
 ]
 
 # Global values
@@ -303,6 +303,15 @@ class openwbDynamicNumberEntityDescription(openWBNumberEntityDescription):
     mqttTopicTemplate: str | None = None
     mqttTopicCommandTemplate: str | None = None
     convert_before_publish_fn: Callable | None = None
+
+
+@dataclass
+class openwbDynamicSwitchEntityDescription(openwbSwitchEntityDescription):
+    """Enhance the switch entity description for openWB with dynamic MQTT topic support."""
+
+    # This will be used to store the base topic pattern that will be formatted with the charge template ID
+    mqttTopicCurrentValueTemplate: str | None = None
+    mqttTopicCommandTemplate: str | None = None
 
 
 # Define a special sensor type for dynamic MQTT topic subscription
@@ -917,6 +926,24 @@ NUMBERS_PER_CHARGEPOINT = [
         is not None
         else None,
     ),
+    # Dynamic number for price-based charging maximum price
+    openwbDynamicNumberEntityDescription(
+        key="price_based_charging_max_price",
+        name="Max. Preis (Preisbasiertes Laden)",
+        native_unit_of_measurement="EUR/kWh",
+        device_class=None,
+        icon="mdi:currency-eur",
+        native_min_value=0.0,
+        native_max_value=1.0,
+        native_step=0.0001,
+        entity_category=EntityCategory.CONFIG,
+        # This is a template that will be formatted with the charge template ID for reading the current value
+        mqttTopicTemplate="{mqtt_root}/vehicle/template/charge_template/{charge_template_id}",
+        # This is a template that will be formatted with the charge template ID for setting the current value
+        mqttTopicCommandTemplate="{mqtt_root}/set/vehicle/template/charge_template/{charge_template_id}/et/max_price",
+        # Extract the current value from the JSON payload
+        value_fn=lambda x: _safeNestedGet(x, "et", "max_price"),
+    ),
     # openWBNumberEntityDescription(
     #     key="pv_charging_min_current",
     #     name="Ladestromvorgabe (PV Laden)",
@@ -936,6 +963,22 @@ NUMBERS_PER_CHARGEPOINT = [
     #     .get("pv_charging")
     #     .get("min_current"),
     # ),
+]
+
+SWITCHES_PER_CHARGEPOINT = [
+    # Dynamic switch for price-based charging enable/disable
+    openwbDynamicSwitchEntityDescription(
+        key="price_based_charging_enabled",
+        name="Preisbasiertes Laden aktiviert",
+        icon="mdi:currency-eur",
+        entity_category=EntityCategory.CONFIG,
+        # This is a template that will be formatted with the charge template ID for reading the current value
+        mqttTopicCurrentValueTemplate="{mqtt_root}/vehicle/template/charge_template/{charge_template_id}",
+        # This is a template that will be formatted with the charge template ID for setting the current value
+        mqttTopicCommandTemplate="{mqtt_root}/set/vehicle/template/charge_template/{charge_template_id}/et/active",
+        # Extract the price-based charging active state from the JSON payload
+        value_fn=lambda x: _safeNestedGet(x, "et", "active"),
+    ),
 ]
 
 SENSORS_PER_COUNTER = [

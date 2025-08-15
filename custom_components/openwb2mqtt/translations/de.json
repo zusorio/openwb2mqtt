@@ -72,6 +72,16 @@
                     "Vehicle 10" : "Fahrzeug 10"
                 }
             }
+        },
+        "number": {
+            "number_price_based_charging_max_price": {
+                "name": "Max. Preis (Preisbasiertes Laden)"
+            }
+        },
+        "switch": {
+            "switch_price_based_charging_enabled": {
+                "name": "Preisbasiertes Laden aktiviert"
+            }
         }
     }
 }
